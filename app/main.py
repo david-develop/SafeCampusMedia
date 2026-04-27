@@ -4,16 +4,29 @@ Arquitectura: SOA + Capas + Patrones (Facade, Observer, Repository)
 Framework: FastAPI
 """
 
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s: [%(name)s] %(message)s",
+)
 
 import app.models  # noqa: F401 — asegura que todos los modelos sean registrados con SQLAlchemy
 from app.database import Base, engine
 from app.routers import auth, imagenes, moderacion, registry
 
-# Crea las tablas en la base de datos al iniciar (SQLite lo hace automático)
-Base.metadata.create_all(bind=engine)
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title="SafeCampus Media API",
     description=(
         "Plataforma de moderación automática de contenido NSFW para entornos académicos.\n\n"

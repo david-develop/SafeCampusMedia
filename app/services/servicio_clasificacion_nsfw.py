@@ -12,11 +12,15 @@ Requerimientos cubiertos:
 NSFW consume 20 API calls por imagen (plan gratuito = 600 calls/mes ≈ 30 imágenes).
 """
 
+import logging
+
 import httpx
 import app.config as config
 
-_CLOUDMERSIVE_URL = "https://api.cloudmersive.com/image/classify/nsfw"
-_TIMEOUT_SECONDS = 15.0
+logger = logging.getLogger(__name__)
+
+_CLOUDMERSIVE_URL = "https://api.cloudmersive.com/image/nsfw/classify"
+_TIMEOUT_SECONDS = 120.0
 
 
 class ServicioClasificacionNSFW:
@@ -32,8 +36,10 @@ class ServicioClasificacionNSFW:
         """
         api_key = config.CLOUDMERSIVE_API_KEY
         if not api_key:
+            logger.error("Clasificación NSFW abortada: CLOUDMERSIVE_API_KEY no configurada")
             return {"disponible": False, "error": "CLOUDMERSIVE_API_KEY no configurada"}
 
+        logger.info("Enviando imagen '%s' (%d bytes) a Cloudmersive", filename, len(image_bytes))
         try:
             async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
                 response = await client.post(
@@ -42,19 +48,42 @@ class ServicioClasificacionNSFW:
                     files={"imageFile": (filename, image_bytes)},
                 )
 
+            logger.info(
+                "Cloudmersive respondió HTTP %s para '%s'", response.status_code, filename
+            )
+
             if response.status_code == 200:
                 data = response.json()
                 score = float(data.get("Score", 0.0))
+                logger.info(
+                    "Clasificación exitosa — archivo='%s' score=%.4f is_nsfw=%s",
+                    filename,
+                    score,
+                    data.get("IsNsfw", score >= config.NSFW_REJECT_THRESHOLD),
+                )
                 return {
                     "disponible": True,
                     "score": score,
                     "is_nsfw": data.get("IsNsfw", score >= config.NSFW_REJECT_THRESHOLD),
                 }
 
+            logger.error(
+                "Cloudmersive devolvió error HTTP %s para '%s' — body: %s",
+                response.status_code,
+                filename,
+                response.text[:500],
+            )
             return {
                 "disponible": False,
                 "error": f"Cloudmersive respondió con HTTP {response.status_code}",
             }
 
-        except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPError) as exc:
+        except httpx.TimeoutException as exc:
+            logger.error("Timeout al contactar Cloudmersive para '%s': %s", filename, exc)
+            return {"disponible": False, "error": str(exc)}
+        except httpx.NetworkError as exc:
+            logger.error("Error de red al contactar Cloudmersive para '%s': %s", filename, exc)
+            return {"disponible": False, "error": str(exc)}
+        except httpx.HTTPError as exc:
+            logger.error("Error HTTP inesperado en Cloudmersive para '%s': %s", filename, exc)
             return {"disponible": False, "error": str(exc)}

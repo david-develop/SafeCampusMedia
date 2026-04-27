@@ -192,12 +192,12 @@ PENDIENTE → [Cloudmersive OK] → APROBADA / EN_REVISION / RECHAZADA
           → [Cloudmersive falla]  → EN_REVISION  (NFR-06: nunca publica sin verificar)
 ```
 
-| Estado        | Condición                                           |
-|---------------|-----------------------------------------------------|
-| `PENDIENTE`   | Imagen recibida, esperando clasificación            |
-| `APROBADA`    | Score NSFW < 0.4                                    |
-| `EN_REVISION` | Score entre 0.4 y 0.7, o Cloudmersive no disponible |
-| `RECHAZADA`   | Score NSFW ≥ 0.7 o decisión manual del docente      |
+| Estado        | Condición                                            |
+|---------------|------------------------------------------------------|
+| `PENDIENTE`   | Imagen recibida, esperando clasificación             |
+| `APROBADA`    | Score NSFW < 0.2 (contenido seguro)                  |
+| `EN_REVISION` | Score entre 0.2 y 0.8, o Cloudmersive no disponible  |
+| `RECHAZADA`   | Score NSFW ≥ 0.8 o decisión manual del docente       |
 
 ---
 
@@ -209,8 +209,8 @@ PENDIENTE → [Cloudmersive OK] → APROBADA / EN_REVISION / RECHAZADA
 | `DATABASE_URL`                | `sqlite:///./safecampus.db` | Conexión a la base de datos         |
 | `SECRET_KEY`                  | `cambia_esto_en_produccion` | Clave para firmar tokens JWT        |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60`                        | Expiración del token en minutos     |
-| `NSFW_REJECT_THRESHOLD`       | `0.7`                       | Score mínimo para rechazar          |
-| `NSFW_REVIEW_THRESHOLD`       | `0.4`                       | Score mínimo para revisión manual   |
+| `NSFW_REJECT_THRESHOLD`       | `0.8`                       | Score mínimo para rechazar          |
+| `NSFW_REVIEW_THRESHOLD`       | `0.2`                       | Score mínimo para revisión manual   |
 | `MAX_IMAGE_SIZE_MB`           | `3.5`                       | Tamaño máximo de imagen en MB       |
 
 ---
